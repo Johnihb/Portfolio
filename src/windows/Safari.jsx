@@ -1,10 +1,33 @@
 import { WindowControls } from '#components'
 import { blogPosts } from '#constants'
 import WindowWrapper from '#hoc/WindowWrapper'
+import useWindowStore from '#store/window'
 import { MoveRight, ChevronLeft, ChevronRight, Copy, PanelLeft, Plus, Search, Share, ShieldHalf } from 'lucide-react'
-import React from 'react'
+import { useRef, useState } from 'react'
 
 const Safari = () => {
+  const [query, setQuery] = useState('')
+  const inputRef = useRef(null)
+  const focusWindow = useWindowStore(state => state.focusWindow)
+
+  const handleSearch = event => {
+    event.preventDefault()
+    const trimmed = query.trim()
+    if (!trimmed) return
+
+    const isUrl = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(\/.*)?$/i.test(trimmed) && !trimmed.includes(' ')
+    const url = isUrl
+      ? (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
+      : `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`
+
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  const handleBarClick = () => {
+    focusWindow('safari')
+    inputRef.current?.focus()
+  }
+
   return (
     <>
       <div id="window-header">
@@ -19,11 +42,35 @@ const Safari = () => {
 
         <div className="flex-1 flex-center gap-3">
           <ShieldHalf className='icon' />
-          <div className="search">
-            <Search className='icon' />
-
-            <input type="text" placeholder='Search or enter website name'
-              className='flex-1' />          </div>
+          <form
+            className="search"
+            onSubmit={handleSearch}
+            onClick={handleBarClick}
+            onPointerDown={event => event.stopPropagation()}
+            onMouseDown={event => event.stopPropagation()}
+            data-clickable="true"
+          >
+            <Search className='size-4 text-gray-400 shrink-0' aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="search"
+              name="q"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              placeholder="Search the web"
+              className="flex-1"
+              aria-label="Search the web"
+              autoComplete="off"
+              spellCheck="false"
+            />
+            <button
+              type="submit"
+              aria-label="Search"
+              className="cursor-pointer text-gray-400 hover:text-gray-700 transition-colors p-1"
+            >
+              <MoveRight className="size-4" />
+            </button>
+          </form>
         </div>
 
 
