@@ -8,7 +8,7 @@ const Navbar = () => {
 
   return (
     <nav>
-      <div >
+      <div>
         <img src="/images/logo.svg" alt="logo" />
         <p className='fofnt-bold'>Amrit's Portfolio</p>
 

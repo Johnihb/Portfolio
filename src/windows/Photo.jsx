@@ -7,6 +7,8 @@ import React from 'react'
 
 const Photo = () => {
   const { openWindow } = useWindowStore()
+  const email = "keshwor12@gmail.com";
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}`;
 
   const handleOpenImage = (id, img) => {
     openWindow('imgfile', {
@@ -25,7 +27,7 @@ const Photo = () => {
         <WindowControls target='photos' />
 
         <div className="w-full flex justify-end items-center gap-3 text-gray-500">
-          <Mail className='icon' />
+          <Mail className='icon' onClick={() => window.open(gmailComposeUrl, '_blank')} />
           <Search className='icon' />
         </div>
       </div>
