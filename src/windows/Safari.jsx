@@ -15,7 +15,7 @@ const Safari = () => {
     const trimmed = query.trim()
     if (!trimmed) return
 
-    const isUrl = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(\/.*)?$/i.test(trimmed) && !trimmed.includes(' ')
+    const isUrl = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(?::\d+)?(?:[/?#].*)?$/i.test(trimmed) && !/\s/.test(trimmed)
     const url = isUrl
       ? (/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
       : `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`

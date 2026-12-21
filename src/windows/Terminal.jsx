@@ -78,8 +78,11 @@ const Terminal = () => {
     if (command === 'status') return { text: '✓ Portfolio online\n✓ Terminal interactive\n✓ All systems creatively operational' }
     if (command === 'uptime') return { text: 'This portfolio has been ready to impress since you opened it.' }
     if (command === 'open') {
-      const target = WINDOW_ALIASES[argument.toLowerCase()]
-      if (!target) return { type: 'error', text: 'Usage: open <portfolio|articles|gallery|contact|resume>' }
+      const alias = argument.toLowerCase()
+      if (!Object.prototype.hasOwnProperty.call(WINDOW_ALIASES, alias)) {
+        return { type: 'error', text: 'Usage: open <portfolio|articles|gallery|contact|resume>' }
+      }
+      const target = WINDOW_ALIASES[alias]
       openWindow(target)
       return { text: '✓ Opened ' + (argument || target) + '.' }
     }
@@ -134,6 +137,7 @@ const Terminal = () => {
       return
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
+      if (event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return
       event.preventDefault()
       cancel()
       return
@@ -154,11 +158,15 @@ const Terminal = () => {
       return
     }
     if (event.key === 'Tab') {
-      event.preventDefault()
-      if (input.includes(' ')) return
+      if (event.shiftKey || input.includes(' ')) return
       const matches = COMMANDS.filter(command => command.startsWith(input.toLowerCase()))
-      if (matches.length === 1) setInput(matches[0] + ' ')
-      else if (matches.length > 1) setEntries(current => [...current, { id: crypto.randomUUID(), type: 'muted', text: matches.join('   ') }])
+      if (matches.length === 1) {
+        event.preventDefault()
+        setInput(matches[0] + ' ')
+      } else if (matches.length > 1) {
+        event.preventDefault()
+        setEntries(current => [...current, { id: crypto.randomUUID(), type: 'muted', text: matches.join('   ') }])
+      }
     }
   }
 

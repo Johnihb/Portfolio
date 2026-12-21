@@ -56,7 +56,7 @@ This is a macOS-style desktop portfolio UI built with React 19, Vite, Tailwind C
 - `src/windows/Contact.jsx` — Contact info with social links (GitHub, LinkedIn).
 - `src/windows/Resume.jsx` — PDF viewer using `react-pdf`. Shows first page inline.
 - `src/windows/Safari.jsx` — Blog posts window (currently in "draft mode" with placeholder text).
-- `src/windows/Terminal.jsx` — Tech stack display as a fake terminal output.
+- `src/windows/Terminal.jsx` — Interactive portfolio CLI that executes built-in commands, keeps command history with arrow-key navigation, and supports Tab completion and matching-command display.
 - `src/windows/Photo.jsx` — Gallery window with sidebar filters and a CSS-grid image gallery. Includes a `Mail` icon that opens Gmail compose in a new tab, and a `Search` icon.
 - `src/windows/Text.jsx` — Text file viewer. Displays optional image, subtitle, and description array from window `data`.
 - `src/windows/Image.jsx` — Image viewer. Displays `imageUrl` from window `data`.

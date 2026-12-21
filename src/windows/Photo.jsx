@@ -27,7 +27,9 @@ const Photo = () => {
         <WindowControls target='photos' />
 
         <div className="w-full flex justify-end items-center gap-3 text-gray-500">
-          <Mail className='icon' onClick={() => window.open(gmailComposeUrl, '_blank')} />
+          <button type='button' className='icon' aria-label='Compose email' onClick={() => window.open(gmailComposeUrl, '_blank')}>
+            <Mail />
+          </button>
           <Search className='icon' />
         </div>
       </div>
