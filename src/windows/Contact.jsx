@@ -22,10 +22,10 @@ const Contact = () => {
 
         <ul>
           {
-            socials.map(({ id, bg, link, icon, text }) => (
-              <li key={id} style={{ backgroundColor: bg }}>
+            socials.map(({ id, link, icon, text }) => (
+              <li key={id} style={{ '--brand': id === 1 ? 'var(--warm)' : 'var(--accent-bright)' }}>
                 <a href={link} target='_blank' rel='noopener noreferrer' title={text}>
-                  <img src={icon} alt={text} className='size-5' />
+                  <img src={icon} alt="" className='size-5' />
                   <p>{text}</p>
                 </a>
               </li>

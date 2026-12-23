@@ -33,15 +33,15 @@ const Safari = () => {
       <div id="window-header">
         <WindowControls target='safari' />
 
-        <PanelLeft className='ml-10 icon' />
+        <PanelLeft className='ml-10 icon' aria-hidden="true" />
 
         <div className="flex items-center gap-1 ml-5">
-          <ChevronLeft className='icon' />
-          <ChevronRight className='icon' />
+          <ChevronLeft className='icon' aria-hidden="true" />
+          <ChevronRight className='icon' aria-hidden="true" />
         </div>
 
         <div className="flex-1 flex-center gap-3">
-          <ShieldHalf className='icon' />
+          <ShieldHalf className='icon' aria-hidden="true" />
           <form
             className="search"
             onSubmit={handleSearch}
@@ -50,7 +50,7 @@ const Safari = () => {
             onMouseDown={event => event.stopPropagation()}
             data-clickable="true"
           >
-            <Search className='size-4 text-gray-400 shrink-0' aria-hidden="true" />
+            <Search className='size-4 shrink-0' aria-hidden="true" />
             <input
               ref={inputRef}
               type="search"
@@ -66,7 +66,7 @@ const Safari = () => {
             <button
               type="submit"
               aria-label="Search"
-              className="cursor-pointer text-gray-400 hover:text-gray-700 transition-colors p-1"
+              className="cursor-pointer transition-colors p-1"
             >
               <MoveRight className="size-4" />
             </button>
@@ -75,9 +75,9 @@ const Safari = () => {
 
 
         <div className="flex items-center gap-5 ">
-          <Share className='icon' />
-          <Plus className='icon' />
-          <Copy className='icon' />
+          <Share className='icon' aria-hidden="true" />
+          <Plus className='icon' aria-hidden="true" />
+          <Copy className='icon' aria-hidden="true" />
         </div>
       </div>
 
@@ -98,7 +98,7 @@ const Safari = () => {
                 <p>{date}</p>
                 <h3>{title}</h3>
                 <a href={link} target='_blank' rel='noopener noreferrer'>
-                  Check Out the full post <MoveRight className='icon-hover' />
+                  Check Out the full post <MoveRight className='icon-hover' aria-hidden="true" />
                 </a>
               </div>
             </div>

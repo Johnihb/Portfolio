@@ -28,7 +28,7 @@ const Dock = () => {
   useGSAP(() => {
     const dock = dockRef.current
 
-    if (!dock) return () => { }
+    if (!dock || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { }
     const icons = dock.querySelectorAll('.dock-icon')
     const animateIcons = (mouse) => {
       const { left } = dock.getBoundingClientRect()
@@ -90,15 +90,15 @@ const Dock = () => {
                 data-tooltip-id='dock-tooltip'
                 data-tooltip-content={name}
                 data-tooltip-delay-show={150}
-                disabled={!canOpen}
+                aria-disabled={!canOpen}
                 onClick={() => toggleApp({ id, canOpen })}
               >
-                <img src={`/images/${icon}`} alt={name} loading='lazy' className={canOpen ? '' : 'opacity-60'} />
+                <img src={`/images/${icon}`} alt="" loading='lazy' className={canOpen ? '' : 'opacity-60'} />
               </button>
             </div>
           ))
         }
-        <Tooltip id='dock-tooltip' place='top' className='tooltip' />
+        <Tooltip id='dock-tooltip' place='top' className='tooltip' events={['hover', 'focus']} />
       </div>
     </section>
   )

@@ -19,14 +19,14 @@ const Resume = () => {
         <WindowControls target={'resume'} />
         <h2>Resume.pdf</h2>
 
-        <a href="files/resume.pdf" download className='cursor-pointer' title='Download resume'>
-          <Download className='icon' />
+        <a href="files/resume.pdf" download className='cursor-pointer' title='Download resume' aria-label='Download resume'>
+          <Download className='icon' aria-hidden="true" />
         </a>
       </div>
 
       <div className="flex-1 bg-black overflow-auto">
         <div className="min-h-full flex items-start justify-center p-4">
-          <div className="border-2 border-gray-700 shadow-2xl">
+          <div className="border-2 border-white/15 shadow-2xl">
             <Document file="files/resume.pdf">
               <Page pageNumber={1} renderTextLayer renderAnnotationLayer />
             </Document>

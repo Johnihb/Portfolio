@@ -9,13 +9,13 @@ const Navbar = () => {
   return (
     <nav>
       <div>
-        <img src="/images/logo.svg" alt="logo" />
+        <img src="/images/logo.svg" alt="" aria-hidden="true" />
         <p className='fofnt-bold'>Amrit's Portfolio</p>
 
         <ul>
           {navLinks.map(({ id, name, type }) => (
-            <li key={id} onClick={() => openWindow(type)}>
-              <p>{name}</p>
+            <li key={id}>
+              <button type="button" onClick={() => openWindow(type)}>{name}</button>
             </li>
           ))}
         </ul>
@@ -27,7 +27,7 @@ const Navbar = () => {
         <ul>
           {navIcons.map(({ id, img }) => (
             <li key={id}>
-              <img src={img} className='icon-hover' alt={`icon-${id}`} />
+              <img src={img} className='icon-hover' alt="" aria-hidden="true" />
             </li>
           ))}
         </ul>

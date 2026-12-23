@@ -10,8 +10,8 @@ const FONT_WEIGHTS = {
 
 
 const renderText = (text , className , baseWeight=400)=>{
-  return [...text].map((char,i)=>{
-    return <span key={i} className={className} style={{fontVariationSettings:`'wght' ${baseWeight}`}}>
+  return [...text].map((char, index)=>{
+    return <span key={index} className={className} style={{fontVariationSettings:`'wght' ${baseWeight}`}}>
       {char === ' ' ? '\u00A0' : char}
     </span>
 
@@ -20,7 +20,7 @@ const renderText = (text , className , baseWeight=400)=>{
 }
 
 const setUpTextHover = (container , type)=>{
-  if(!container) return ()=>{}
+  if(!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return ()=>{}
 
   const letters = container.querySelectorAll('span')
   const  {min , max , default : base} = FONT_WEIGHTS[type]
@@ -37,7 +37,7 @@ const setUpTextHover = (container , type)=>{
     const {left} = container.getBoundingClientRect()
     const mouseX = e.clientX - left
 
-    letters.forEach((letter,i)=>{
+    letters.forEach((letter)=>{
       const {left:l , width:w} = letter.getBoundingClientRect()
       const distance = Math.abs(mouseX - (l -left +  w/2))
       const intensity = Math.exp(-(distance**2)/3000)
@@ -48,7 +48,7 @@ const setUpTextHover = (container , type)=>{
   };
 
   const handleMouseLeave = ()=>{
-    letters.forEach((letter,i)=>{
+    letters.forEach((letter)=>{
       animateLetter(letter , base ,0.3)
     })
   }

@@ -26,11 +26,11 @@ const Photo = () => {
       <div id='window-header'>
         <WindowControls target='photos' />
 
-        <div className="w-full flex justify-end items-center gap-3 text-gray-500">
+        <div className="w-full flex justify-end items-center gap-3">
           <button type='button' className='icon' aria-label='Compose email' onClick={() => window.open(gmailComposeUrl, '_blank')}>
             <Mail />
           </button>
-          <Search className='icon' />
+          <Search className='icon' aria-hidden="true" />
         </div>
       </div>
 
@@ -39,9 +39,9 @@ const Photo = () => {
           <h1>Photos</h1>
 
           <ul>
-            {photosLinks.map(({ id, icon, title }) => (
-              <li key={id}>
-                <img src={icon} alt={title} />
+            {photosLinks.map(({ id, icon, title }, index) => (
+              <li key={id} aria-current={index === 0 ? 'true' : undefined}>
+                <img src={icon} alt="" />
                 <p>{title}</p>
               </li>
             ))}

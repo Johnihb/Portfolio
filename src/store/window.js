@@ -26,7 +26,9 @@ const useWindowStore = create(immer((set) => ({
   }),
   focusWindow: (windowkey) => set(state => {
     const win = state.windows[windowkey]
-    if (!win) return
+    if (!win || !win.isOpen) return
+    const topZIndex = Math.max(0, ...Object.values(state.windows).filter(w => w.isOpen).map(w => w.zIndex))
+    if (win.zIndex === topZIndex) return
     win.zIndex = state.nextZIndex++
   }),
   toggleMaximize: (windowkey) => set(state => {

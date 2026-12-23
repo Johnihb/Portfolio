@@ -32,12 +32,21 @@ const Finder = () => {
         {items.map((item) => (
           <li
             key={item.id}
+            role="button"
+            tabIndex={0}
+            aria-current={item.id === activeLocation.id ? 'true' : undefined}
             onClick={() => setActiveLocation(item)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                setActiveLocation(item)
+              }
+            }}
             className={clsx(
               item.id === activeLocation.id ? "active" : "not-active",
             )}
           >
-            <img src={item.icon} alt={item.name} className="w-4" />
+            <img src={item.icon} alt="" className="w-4" />
 
             <p className="text-sm font-medium truncate"> {item.name}</p>
           </li>
@@ -51,10 +60,10 @@ const Finder = () => {
       <div className="" id="window-header">
         <WindowControls target={"finder"} />
 
-        <Search className="icon" />
+        <Search className="icon" aria-hidden="true" />
       </div>
 
-      <div className="bg-white flex h-full">
+      <div className="flex h-full">
         <div className="sidebar">
           {renderList("Favorites", Object.values(locations))}
 
@@ -65,9 +74,18 @@ const Finder = () => {
         <ul className="content">
           {
             (activeLocation?.children || []).map((item) => (
-              <li key={item.id} className={item.position}
-                onClick={() => openItem(item)}>
-                <img src={item.icon} alt={item.name} />
+              <li key={item.id}
+                role="button"
+                tabIndex={0}
+                className={item.position}
+                onClick={() => openItem(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    openItem(item)
+                  }
+                }}>
+                <img src={item.icon} alt="" />
                 <p>{item.name}</p>
               </li>
             ))
