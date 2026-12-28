@@ -4,7 +4,7 @@ import useWindowStore from '#store/window'
 import { useGSAP } from '@gsap/react'
 import { clsx } from 'clsx'
 import { Draggable } from 'gsap/Draggable'
-import React from 'react'
+import React, { useRef } from 'react'
 
 
 const projects = locations.work?.children ?? []
@@ -13,6 +13,8 @@ const projects = locations.work?.children ?? []
 const Home = () => {
   const {setActiveLocation} = useLocationStore()
   const {openWindow} = useWindowStore()
+  const listRef = useRef(null)
+
 
   const handleOpenProjectFinder = project=>{
     setActiveLocation(project)
@@ -21,7 +23,8 @@ const Home = () => {
 
 
   useGSAP(()=>{
-    Draggable.create(".folder", {
+    if (!listRef.current) return
+    Draggable.create(listRef.current.querySelectorAll('.folder'), {
       onClick: function() {
         const projectId = this.target.dataset.projectId;
         const project = projects.find(p => p.id === parseInt(projectId));
@@ -34,11 +37,11 @@ const Home = () => {
   },[])
   return (
     <section id='home'>
-      <ul>
+      <ul ref={listRef}>
         {
           projects.map((project)=>(
             <li key={project.id}
-             className={clsx("group folder" , project.windowPosition)}
+             className={clsx("folder" , project.windowPosition)}
              data-project-id={project.id}
              tabIndex={0}
              role="button"
@@ -49,7 +52,7 @@ const Home = () => {
                  handleOpenProjectFinder(project);
                }
              }}>
-             <img src="/images/folder.png" alt={project.name} />
+             <img src={project.icon} alt="" />
              <p>{project.name}</p>
             </li>
           ))
