@@ -1,6 +1,6 @@
 import { Dock, Navbar, Welcome } from "#components"
 import Contact from "#windows/Contact"
-import Finder from "#windows/finder"
+import Finder from "#windows/Finder"
 import Home from "#windows/Home"
 import Image from "#windows/Image"
 import Photo from "#windows/Photo"

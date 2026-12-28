@@ -79,6 +79,10 @@ This is a macOS-style desktop portfolio UI built with React 19, Vite, Tailwind C
 
 Tailwind CSS 4 is used with `@tailwindcss/vite`. Custom utilities defined in `src/index.css` (`flex-center`, `col-center`, `abs-center`). Window-specific styles are scoped by `#windowKey` selectors. The `.maximized` class (applied by WindowWrapper when maximized) forces fixed fullscreen positioning and adjusts inner component layouts with overrides.
 
+**Window layout pitfalls (do not regress):**
+- Never transition layout geometry (`width`, `height`, `left`, `top`, `right`) on `.window-shell`. Toggling `.maximized` would animate through every intermediate width, forcing per-frame content reflow (laggy text maximize, repeated PDF canvas re-renders) and fighting GSAP minimize transforms. Transition paint-only properties (`border-color`, `box-shadow`, `border-radius`) instead.
+- Keep `#txtfile .text-doc` full-width in both windowed and maximized states: use `--pad-window` padding and do not add a centered `max-width` column or `scrollbar-gutter: stable`, which caused narrow text with large side gaps and asymmetric spacing.
+
 GSAP animations are used for:
 - Window enter/focus animations (via WindowWrapper)
 - Dock icon hover scaling (mouse proximity-based)

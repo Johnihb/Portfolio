@@ -201,7 +201,7 @@ const WORK_LOCATION = {
       icon: "/images/folder.png",
       kind: "folder",
       position: "top-10 left-5", // icon position inside Finder
-      windowPosition: "top-[5vh] left-5", // optional: Finder window position
+      windowPosition: "top-[5vh] left-6", // optional: Finder window position
       children: [
         {
           id: 1,
@@ -287,7 +287,7 @@ const WORK_LOCATION = {
       icon: "/images/folder.png",
       kind: "folder",
       position: "top-52 right-80",
-      windowPosition: "top-[20vh] left-7",
+      windowPosition: "top-[20vh] left-6",
       children: [
         {
           id: 1,
@@ -331,7 +331,7 @@ const WORK_LOCATION = {
               bullets: [
                 "Voice consultations require a Clerk AI Basic or AI Pro subscription.",
                 "Admin access is tied to one ADMIN_EMAIL value rather than a full multi-admin role system.",
-                "Appointments only support CONFIRMED and COMPLETED statuses — there is no cancellation or rescheduling flow.",
+                "Appointments only support CONFIRMED and COMPLETED statuses. There is no cancellation or rescheduling flow.",
                 "The project README.md is still the default create-next-app boilerplate, so setup details must be read from the code and environment variables.",
               ],
             },
@@ -374,7 +374,7 @@ const WORK_LOCATION = {
       icon: "/images/folder.png",
       kind: "folder",
       position: "top-10 left-80",
-      windowPosition: "top-[33vh] left-7",
+      windowPosition: "top-[33vh] left-6",
       children: [
         {
           id: 1,
@@ -393,7 +393,7 @@ const WORK_LOCATION = {
             {
               heading: "What It Does",
               paragraphs: [
-                "Users sign in with GitHub or Google, verify their phone number by SMS, and add up to five close ones — each number must be confirmed before it can receive alerts.",
+                "Users sign in with GitHub or Google, verify their phone number by SMS, and add up to five close ones. Each number must be confirmed before it can receive alerts.",
                 "The dashboard is built around one alert action: Emergen requests the user's current location, texts their name and coordinates to every verified close one, and reports locating, sending, sent, or error status.",
                 "A map shows nearby hospitals, clinics, and pharmacies from OpenStreetMap and builds driving, cycling, or walking routes via OSRM, while a Vapi voice assistant provides a real-time conversation with a live transcript.",
               ],
@@ -401,7 +401,7 @@ const WORK_LOCATION = {
             {
               heading: "Who It's For",
               paragraphs: [
-                "People who live alone, commute late, travel solo, or work odd hours and want a simple way to reach trusted contacts and find nearby care. Emergen is not an emergency service — if you are in immediate danger, call your local emergency number.",
+                "People who live alone, commute late, travel solo, or work odd hours and want a simple way to reach trusted contacts and find nearby care. Emergen is not an emergency service. If you are in immediate danger, call your local emergency number.",
               ],
             },
             {
@@ -501,7 +501,7 @@ const ABOUT_LOCATION = {
       image: "/images/amrit.jpg",
       description: [
         "Hey! I'm Amrit 👋, a web developer who's still Googling 'how to center a div' but somehow building websites that people actually use.",
-        "I work with JavaScript, React, and Next.js—turning caffeine into code and bugs into... slightly different bugs.",
+        "I work with JavaScript, React, and Next.js, turning caffeine into code and bugs into... slightly different bugs.",
         "I'm all about making things look clean and feel smooth, even if my Git commit messages tell a messier story.",
         "When I'm not coding, I'm probably breaking my sleep schedule fixing 'one last thing,' collecting browser tabs like Pokémon, or convincing myself that yes, I *do* need another keyboard.",
       ],
