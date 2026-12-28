@@ -1,6 +1,6 @@
 import { dockApps } from '#constants'
 import { useGSAP } from '@gsap/react'
-import React, { useRef } from 'react'
+import React, { Fragment, useRef } from 'react'
 import { Tooltip } from 'react-tooltip'
 import gsap from 'gsap'
 import useWindowStore from '#store/window'
@@ -8,7 +8,7 @@ import useWindowStore from '#store/window'
 
 
 const Dock = () => {
-  const { openWindow, closeWindow, windows } = useWindowStore()
+  const { openWindow, closeWindow, restoreWindow, windows } = useWindowStore()
 
 
   const dockRef = useRef(null)
@@ -17,7 +17,9 @@ const Dock = () => {
 
     const window = windows[app.id]
 
-    if (window?.isOpen) {
+    if (window?.isMinimized) {
+      restoreWindow(app.id)
+    } else if (window?.isOpen) {
       closeWindow(app.id)
     } else {
       openWindow(app.id)
@@ -30,6 +32,9 @@ const Dock = () => {
 
     if (!dock || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { }
     const icons = dock.querySelectorAll('.dock-icon')
+    let rafId = null
+    let pendingMouseX = null
+
     const animateIcons = (mouse) => {
       const { left } = dock.getBoundingClientRect()
 
@@ -38,7 +43,7 @@ const Dock = () => {
         const center = iconLeft - left + width / 2
         const distance = Math.abs(mouse - center)
 
-        const intensity = Math.exp(-(distance ** 2.5) / 3000)
+        const intensity = Math.exp(-(distance ** 2) / 9000)
         gsap.to(icon, {
           scale: 1 + intensity * 0.25,
           y: -15 * intensity,
@@ -49,10 +54,14 @@ const Dock = () => {
     }
 
     const handleMouseMove = (e) => {
-      const { left } = dock.getBoundingClientRect()
-
-      animateIcons(e.clientX - left)
-
+      pendingMouseX = e.clientX
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        if (pendingMouseX === null) return
+        const { left } = dock.getBoundingClientRect()
+        animateIcons(pendingMouseX - left)
+      })
     }
 
 
@@ -72,6 +81,7 @@ const Dock = () => {
     dock.addEventListener('mouseleave', resetIcons)
 
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
       dock.removeEventListener('mousemove', handleMouseMove)
       dock.removeEventListener('mouseleave', resetIcons)
     }
@@ -83,19 +93,22 @@ const Dock = () => {
       <div ref={dockRef} className="dock-container">
         {
           dockApps.map(({ id, name, icon, canOpen }) => (
-            <div className="relative flex justify-center" key={id ?? name}>
-              <button type='button' className='dock-icon'
-                aria-label={name}
-                data-tooltip={name}
-                data-tooltip-id='dock-tooltip'
-                data-tooltip-content={name}
-                data-tooltip-delay-show={150}
-                aria-disabled={!canOpen}
-                onClick={() => toggleApp({ id, canOpen })}
-              >
-                <img src={`/images/${icon}`} alt="" loading='lazy' className={canOpen ? '' : 'opacity-60'} />
-              </button>
-            </div>
+            <Fragment key={id ?? name}>
+              {!canOpen && <span className="dock-separator" aria-hidden="true" />}
+              <div className="relative flex justify-center">
+                <button type='button' className='dock-icon' data-window={id}
+                  aria-label={windows[id]?.isMinimized ? `${name} (minimized)` : name}
+                  data-tooltip-id='dock-tooltip'
+                  data-tooltip-content={name}
+                  data-tooltip-delay-show={150}
+                  aria-disabled={!canOpen}
+                  onClick={() => toggleApp({ id, canOpen })}
+                >
+                  <img src={`/images/${icon}`} alt="" className={canOpen ? '' : 'opacity-60'} />
+                </button>
+                {Boolean(canOpen && windows[id]?.isOpen) && <span className="dock-running-dot" aria-hidden="true" />}
+              </div>
+            </Fragment>
           ))
         }
         <Tooltip id='dock-tooltip' place='top' className='tooltip' events={['hover', 'focus']} />
