@@ -3,7 +3,7 @@ import { locations, socials, techStack } from '#constants'
 import neofetchArt from '#constants/portrait-ascii.txt?raw'
 import WindowWrapper from '#hoc/WindowWrapper'
 import useWindowStore from '#store/window'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useRef, useState } from 'react'
 
 const COMMANDS = ['help', '?', 'about', 'skills', 'tech', 'projects', 'ls', 'contact', 'socials', 'whoami', 'pwd', 'date', 'echo', 'history', 'neofetch', 'open', 'cat', 'git', 'npm', 'code', 'status', 'uptime', 'exit', 'quit', 'logout', 'clear', 'cls', 'sudo', 'rm']
 const COMMAND_DETAILS = {
@@ -37,14 +37,123 @@ const COMMAND_DETAILS = {
   sudo: 'Request elevated access',
   rm: 'Attempt file removal',
 }
+const COMMAND_GROUPS = [
+  { label: 'Start', commands: ['help', '?', 'about', 'whoami', 'neofetch'] },
+  { label: 'Work', commands: ['projects', 'ls', 'contact', 'socials', 'open', 'cat'] },
+  { label: 'Dev', commands: ['skills', 'tech', 'git', 'npm', 'code', 'status', 'uptime'] },
+  { label: 'Shell', commands: ['pwd', 'date', 'echo', 'history', 'clear', 'cls', 'exit', 'quit', 'logout', 'sudo', 'rm'] },
+]
+const COMMAND_ALIASES = new Set(['?', 'tech', 'ls', 'socials', 'cls', 'quit', 'logout'])
+const ARG_TAKING_COMMANDS = new Set(['open', 'cat', 'echo', 'git', 'npm', 'code'])
+const BYTE_QUIPS = [
+  'hi, type / for commands',
+  'oh, hi.',
+  'still here. still tiny.',
+  'try neofetch, it loves attention',
+  'ask me anything, or drag me around',
+]
+const ROTATING_PLACEHOLDERS = [
+  'Try /neofetch',
+  'Try open gallery',
+  'Try cat about.txt',
+  'Ask anything, or type / for commands',
+]
+const HEADING_RE = /^[A-Z][A-Z0-9 _\-/&',.()]+$/
+const LINK_SPLIT_RE = /(https?:\/\/[^\s]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
+
+const renderLineContent = (line, lineIndex) => {
+  const glyphMatch = line.match(/^(\s*)([✓•●])(\s+)(.*)$/)
+  const glyphPrefix = glyphMatch ? `${glyphMatch[1]}${glyphMatch[2]}${glyphMatch[3]}` : ''
+  const glyphText = glyphMatch ? `${glyphMatch[1]}${glyphMatch[2]}` : ''
+  const rest = glyphMatch ? glyphMatch[4] : line
+  let labelUsed = false
+
+  const renderedRest = rest.split(LINK_SPLIT_RE).map((part, partIndex) => {
+    if (!part) return null
+    const isLink = /^https?:\/\//.test(part) || EMAIL_RE.test(part)
+    if (isLink) {
+      const href = /^https?:\/\//.test(part) ? part : `mailto:${part}`
+      return (
+        <a
+          key={`${lineIndex}-link-${partIndex}`}
+          className="term-link"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={event => event.stopPropagation()}
+        >{part}</a>
+      )
+    }
+    if (!labelUsed) {
+      const labelMatch = part.match(/^([A-Za-z][A-Za-z0-9 _/-]{0,19}:)(?=\s|$)/)
+      if (labelMatch) {
+        labelUsed = true
+        return (
+          <Fragment key={`${lineIndex}-text-${partIndex}`}>
+            <span className="term-label">{labelMatch[1]}</span>
+            {part.slice(labelMatch[1].length)}
+          </Fragment>
+        )
+      }
+    }
+    return <Fragment key={`${lineIndex}-text-${partIndex}`}>{part}</Fragment>
+  })
+
+  return (
+    <>
+      {glyphMatch && <span className="term-glyph">{glyphText}</span>}
+      {glyphMatch ? glyphPrefix.slice(glyphText.length) : null}
+      {renderedRest}
+    </>
+  )
+}
+
+const renderEntryText = (entry) => {
+  if (!entry.text || ['command', 'banner', 'neofetch'].includes(entry.type)) return entry.text
+  const lines = entry.text.split('\n')
+  return lines.map((line, lineIndex) => {
+    const trimmed = line.trim()
+    const isHeading = trimmed.length >= 3 && HEADING_RE.test(trimmed)
+    return (
+      <Fragment key={lineIndex}>
+        <span className={isHeading ? 'term-heading' : undefined}>{renderLineContent(line, lineIndex)}</span>
+        {lineIndex < lines.length - 1 ? '\n' : null}
+      </Fragment>
+    )
+  })
+}
+
+// memo: entries keep identity unless their text changes (streaming), so typing/scrolling/dragging Byte never re-renders history
+const TerminalEntry = memo(({ entry }) => {
+  // Neofetch: art and info card are one entry text; render info separately so it can be larger than the fluid-sized art
+  if (entry.type === 'neofetch') {
+    const [art, info] = entry.text.split('\n\n')
+    return (
+      <>
+        <pre className="terminal-neofetch" aria-hidden="true">{art}</pre>
+        {info && <div className="terminal-neofetch-info" aria-hidden="true">{info}</div>}
+      </>
+    )
+  }
+  return (
+    <pre className={'terminal-' + entry.type}>
+      {entry.type === 'command' && <span>~ ❯ </span>}
+      {renderEntryText(entry)}
+    </pre>
+  )
+})
+
 const WINDOW_ALIASES = { portfolio: 'finder', finder: 'finder', articles: 'safari', safari: 'safari', gallery: 'photos', photos: 'photos', contact: 'contact', resume: 'resume' }
 const BANNER = 'AMRIT’S PORTFOLIO\nLocal workspace · ready\n\nType / to browse every command, or type help for command reference.'
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)
 
 const Terminal = () => {
-  const { closeWindow, openWindow } = useWindowStore()
+  const closeWindow = useWindowStore(state => state.closeWindow)
+  const openWindow = useWindowStore(state => state.openWindow)
   const isOpen = useWindowStore(state => state.windows.terminal.isOpen)
   const isMaximized = useWindowStore(state => state.windows.terminal.isMaximized)
+  const isMinimized = useWindowStore(state => state.windows.terminal.isMinimized)
   const [entries, setEntries] = useState([{ id: 'welcome', type: 'banner', text: BANNER }])
   const [input, setInput] = useState('')
   const [history, setHistory] = useState([])
@@ -53,22 +162,31 @@ const Terminal = () => {
   const [running, setRunning] = useState(false)
   const [suggestionIndex, setSuggestionIndex] = useState(0)
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false)
+  const [showJump, setShowJump] = useState(false)
+  const [placeholderIndex, setPlaceholderIndex] = useState(0)
+  const [quipIndex, setQuipIndex] = useState(-1)
   const inputRef = useRef(null)
   const outputRef = useRef(null)
   const shellRef = useRef(null)
   const activeOptionRef = useRef(null)
   const stickRef = useRef(true)
   const timersRef = useRef(new Set())
+  const streamRef = useRef(null)
   const friendRef = useRef(null)
   const friendDragRef = useRef(null)
+  const friendPositionRef = useRef(null)
+  const byteMovedRef = useRef(false)
+  const byteTimerRef = useRef(null)
   const [friendPosition, setFriendPosition] = useState(null)
 
   const isSlashPalette = /^\/[^\s]*$/.test(input) && !suggestionsDismissed
   const slashQuery = input.slice(1).toLowerCase()
+  // Grouped (visual) order: ArrowUp/Down index must match the rendered list order
   const suggestions = isSlashPalette
-    ? COMMANDS.filter(command => command.startsWith(slashQuery))
+    ? COMMAND_GROUPS.flatMap(({ commands }) => commands.filter(command => command.startsWith(slashQuery)))
     : []
   const activeSuggestionIndex = Math.min(suggestionIndex, Math.max(suggestions.length - 1, 0))
+  const quip = quipIndex >= 0 ? BYTE_QUIPS[quipIndex % BYTE_QUIPS.length] : null
 
   const schedule = (callback, delay) => {
     const timer = window.setTimeout(() => {
@@ -83,24 +201,40 @@ const Terminal = () => {
     timersRef.current.clear()
   }
 
+  const skipStream = () => {
+    if (!streamRef.current) return false
+    const { id, text } = streamRef.current
+    streamRef.current = null
+    clearTimers()
+    setEntries(current => current.map(entry => entry.id === id ? { ...entry, text } : entry))
+    setRunning(false)
+    return true
+  }
+
   const cancel = () => {
+    streamRef.current = null
     clearTimers()
     setRunning(false)
     setEntries(current => current.filter(entry => entry.type !== 'status'))
   }
 
-  useEffect(() => () => clearTimers(), [])
+  useEffect(() => () => {
+    clearTimers()
+    if (byteTimerRef.current) window.clearTimeout(byteTimerRef.current)
+  }, [])
   useEffect(() => {
     if (!isOpen) return
     const output = outputRef.current
-    if (output && stickRef.current) output.scrollTop = output.scrollHeight
-  }, [entries, isOpen])
+    if (output && stickRef.current) {
+      output.scrollTop = output.scrollHeight
+    }
+  }, [entries, isOpen, isMaximized])
   useEffect(() => {
     if (!isOpen) return
     // Keep focus on window controls when toggling maximize/restore by keyboard
     if (document.activeElement?.closest?.('#window-controls')) return
     inputRef.current?.focus({ preventScroll: true })
-  }, [isOpen, isMaximized])
+  }, [isOpen, isMaximized, isMinimized])
   useEffect(() => {
     const option = activeOptionRef.current
     const list = option?.closest('.terminal-suggestions-list')
@@ -111,13 +245,33 @@ const Terminal = () => {
     else if (optionRect.bottom > listRect.bottom) list.scrollTop += optionRect.bottom - listRect.bottom
   }, [isSlashPalette, activeSuggestionIndex, slashQuery])
   useEffect(() => {
+    const id = window.setInterval(() => {
+      setPlaceholderIndex(current => (current + 1) % ROTATING_PLACEHOLDERS.length)
+    }, 4000)
+    return () => window.clearInterval(id)
+  }, [])
+  useEffect(() => {
+    friendPositionRef.current = friendPosition
+  }, [friendPosition])
+  useEffect(() => {
     const shell = shellRef.current
     if (!shell || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setFriendPosition(null))
+    const observer = new ResizeObserver(() => {
+      const shellEl = shellRef.current
+      const friend = friendRef.current
+      const pos = friendPositionRef.current
+      if (!shellEl || !friend || !pos) return
+      const composerHeight = shellEl.querySelector('.terminal-composer')?.offsetHeight || 0
+      const maxLeft = Math.max(8, shellEl.clientWidth - friend.offsetWidth - 8)
+      const maxTop = Math.max(8, shellEl.clientHeight - friend.offsetHeight - composerHeight - 8)
+      const left = Math.min(Math.max(8, pos.left), maxLeft)
+      const top = Math.min(Math.max(8, pos.top), maxTop)
+      if (left !== pos.left || top !== pos.top) setFriendPosition({ left, top })
+    })
     observer.observe(shell)
     return () => observer.disconnect()
   }, [])
-  const getResponse = (rawCommand) => {
+  const getResponse = (rawCommand, historyList = history) => {
     const [rawName = '', ...arguments_] = rawCommand.trim().replace(/^\//, '').split(/\s+/)
     const command = rawName.toLowerCase()
     const argument = arguments_.join(' ')
@@ -129,23 +283,23 @@ const Terminal = () => {
     if (['skills', 'tech'].includes(command)) return { text: 'TECH STACK\n' + techStack.map(({ category, items }) => '✓ ' + category.padEnd(10) + ' ' + items.join(', ')).join('\n') }
     if (['projects', 'ls'].includes(command)) return { text: 'SELECTED WORK\n' + projects + '\n\nUse open portfolio to explore the project files.' }
     if (['contact', 'socials'].includes(command)) return { text: 'CONTACT\n' + socials.map(({ text, link }) => '• ' + text + ': ' + link).join('\n') + '\n• Email: keshwor12@gmail.com' }
-    if (command === 'whoami') return { text: 'amrit — web developer, coffee-powered problem solver.' }
+    if (command === 'whoami') return { text: 'amrit: web developer, coffee-powered problem solver.' }
     if (command === 'pwd') return { text: '/portfolio/amrit' }
     if (command === 'date') return { text: new Date().toString() }
     if (command === 'echo') return { text: argument || '' }
-    if (command === 'history') return { text: history.length ? history.map((item, index) => String(index + 1).padStart(3) + '  ' + item).join('\n') : 'No commands in this session yet.' }
+    if (command === 'history') return { text: historyList.length ? historyList.map((item, index) => String(index + 1).padStart(3) + '  ' + item).join('\n') : 'No commands in this session yet.' }
     if (command === 'neofetch') return { type: 'neofetch', text: neofetchArt.trimEnd() + '\n\namrit@portfolio\n----------------\nrole: web developer\nstack: React, Next.js, Node.js\nstatus: building useful things' }
     if (command === 'cat') {
       const file = argument.toLowerCase()
       if (['about.txt', 'about'].includes(file)) return { text: locations.about.children.find(item => item.name === 'about-me.txt')?.description.join(' ') || 'about.txt is unavailable.' }
       if (['projects.txt', 'projects'].includes(file)) return { text: projects }
       if (['readme.md', 'readme'].includes(file)) return { text: 'Amrit’s macOS-inspired portfolio, built with React, Tailwind CSS, GSAP, and a little terminal magic.' }
-      return { type: 'error', text: 'Usage: cat <about.txt|projects.txt|README.md>' }
+      return { type: 'muted', text: 'Usage: cat <about.txt|projects.txt|README.md>' }
     }
     if (command === 'git') {
       if (!argument || argument === 'status') return { text: 'On branch main\nYour portfolio is looking clean.' }
       if (argument === 'log') return { text: '● feat: make the terminal interactive\n● feat: add portfolio windows\n● init: build Amrit’s portfolio' }
-      return { type: 'error', text: 'Usage: git <status|log>' }
+      return { type: 'muted', text: 'Usage: git <status|log>' }
     }
     if (command === 'npm') return { text: argument ? '✓ Simulated: npm ' + argument + '\nThis portfolio is ready to run.' : 'Scripts available: dev, build, preview, lint' }
     if (command === 'code') return { type: 'muted', text: 'Editor ready. This is a browser portfolio, so no desktop editor was launched.' }
@@ -154,7 +308,7 @@ const Terminal = () => {
     if (command === 'open') {
       const alias = argument.toLowerCase()
       if (!Object.prototype.hasOwnProperty.call(WINDOW_ALIASES, alias)) {
-        return { type: 'error', text: 'Usage: open <portfolio|articles|gallery|contact|resume>' }
+        return { type: 'muted', text: 'Usage: open <portfolio|articles|gallery|contact|resume>' }
       }
       const target = WINDOW_ALIASES[alias]
       openWindow(target)
@@ -170,53 +324,63 @@ const Terminal = () => {
   }
 
   const stream = (id, text) => {
+    streamRef.current = { id, text }
     let index = 0
     const write = () => {
-      index += 2
+      index += 4
       setEntries(current => current.map(entry => entry.id === id ? { ...entry, text: text.slice(0, index) } : entry))
-      if (index < text.length) schedule(write, 8)
-      else setRunning(false)
+      if (index < text.length) schedule(write, 16)
+      else {
+        streamRef.current = null
+        setRunning(false)
+      }
     }
     write()
   }
 
   const runCommand = (rawCommand) => {
     const command = rawCommand.trim()
-    if (!command || running) return
+    if (!command) return
+    if (streamRef.current) skipStream()
     const commandEntry = { id: uid(), type: 'command', text: command }
-    const response = getResponse(command)
+    const response = getResponse(command, [...history, command])
     setInput('')
+    setSuggestionIndex(0)
     setSuggestionsDismissed(false)
     setHistory(current => [...current, command])
     setHistoryIndex(-1)
     setDraft('')
     stickRef.current = true
+    setShowJump(false)
     if (response.clear) {
+      streamRef.current = null
+      setRunning(false)
+      stickRef.current = true
+      setShowJump(false)
       setEntries([])
       return
     }
     if (response.reset) {
+      streamRef.current = null
+      setRunning(false)
       setEntries([{ id: 'welcome', type: 'banner', text: BANNER }])
       return
     }
-    const statusId = uid()
+    const outputId = uid()
     setRunning(true)
-    setEntries(current => [...current, commandEntry, { id: statusId, type: 'status', text: '⠋ Thinking…  ⎿ Read portfolio context' }])
-    schedule(() => {
-      const outputId = uid()
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      setEntries(current => [...current.filter(entry => entry.id !== statusId), { id: outputId, type: response.type || 'text', text: '' }])
-      if (response.type === 'neofetch' || reduceMotion) {
-        setEntries(current => current.map(entry => entry.id === outputId ? { ...entry, text: response.text } : entry))
-        setRunning(false)
-      } else {
-        stream(outputId, response.text)
-      }
-    }, 360)
+    setEntries(current => [...current, commandEntry, { id: outputId, type: response.type || 'text', text: '' }])
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (response.type === 'neofetch' || reduceMotion) {
+      setEntries(current => current.map(entry => entry.id === outputId ? { ...entry, text: response.text } : entry))
+      setRunning(false)
+    } else {
+      stream(outputId, response.text)
+    }
   }
 
   const selectSuggestion = (command) => {
     setInput('/' + command + ' ')
+    setSuggestionIndex(0)
     setHistoryIndex(-1)
     setSuggestionsDismissed(false)
     inputRef.current?.focus()
@@ -225,15 +389,19 @@ const Terminal = () => {
   const handleInputChange = (event) => {
     setInput(event.target.value)
     setSuggestionIndex(0)
-    setHistoryIndex(-1)
+    // Keep historyIndex: editing a recalled entry must not strand ArrowDown or overwrite the saved draft
     setSuggestionsDismissed(false)
   }
 
   const handleKeyDown = (event) => {
     if (event.nativeEvent.isComposing) return
+    // No skipStream on keydown: arrows/typing during streaming must not dump the whole output
+    // (runCommand already fast-forwards a running stream before executing the next command)
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
       event.preventDefault()
       cancel()
+      stickRef.current = true
+      setShowJump(false)
       setEntries([])
       return
     }
@@ -241,6 +409,14 @@ const Terminal = () => {
       if (event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return
       event.preventDefault()
       cancel()
+      setInput('')
+      setHistoryIndex(-1)
+      setDraft('')
+      return
+    }
+    if (isSlashPalette && event.key === 'Escape') {
+      event.preventDefault()
+      setSuggestionsDismissed(true)
       return
     }
     if (isSlashPalette && suggestions.length) {
@@ -250,27 +426,26 @@ const Terminal = () => {
         setSuggestionIndex(current => (current + direction + suggestions.length) % suggestions.length)
         return
       }
-      if (event.key === 'Tab' || event.key === 'Enter') {
+      if (event.key === 'Tab') {
         event.preventDefault()
-        if (event.key === 'Enter' && suggestions[activeSuggestionIndex] === slashQuery) runCommand(input)
-        else selectSuggestion(suggestions[activeSuggestionIndex])
+        selectSuggestion(suggestions[activeSuggestionIndex])
         return
       }
-      if (event.key === 'Escape') {
+      if (event.key === 'Enter') {
         event.preventDefault()
-        setSuggestionsDismissed(true)
+        const selected = suggestions[activeSuggestionIndex]
+        if (ARG_TAKING_COMMANDS.has(selected)) selectSuggestion(selected)
+        else runCommand(selected)
         return
       }
-    }
-    if (isSlashPalette && event.key === 'Escape') {
-      event.preventDefault()
-      setSuggestionsDismissed(true)
-      return
     }
     if (event.key === 'ArrowUp' && history.length) {
       event.preventDefault()
       const nextIndex = Math.min(historyIndex + 1, history.length - 1)
       if (historyIndex === -1) setDraft(input)
+      // Dismiss palette: a recalled "/cmd" must not hijack subsequent ArrowUp/Down into suggestion cycling
+      setSuggestionsDismissed(true)
+      setSuggestionIndex(0)
       setHistoryIndex(nextIndex)
       setInput(history[history.length - 1 - nextIndex])
       return
@@ -278,19 +453,29 @@ const Terminal = () => {
     if (event.key === 'ArrowDown' && historyIndex >= 0) {
       event.preventDefault()
       const nextIndex = historyIndex - 1
+      setSuggestionsDismissed(true)
+      setSuggestionIndex(0)
       setHistoryIndex(nextIndex)
       setInput(nextIndex < 0 ? draft : history[history.length - 1 - nextIndex])
       return
     }
-    if (event.key === 'Tab') {
-      if (!input || event.shiftKey || input.includes(' ')) return
-      const matches = COMMANDS.filter(command => command.startsWith(input.toLowerCase()))
+    if (event.key === 'PageDown' || event.key === 'PageUp') {
+      event.preventDefault()
+      const output = outputRef.current
+      if (output) output.scrollBy({ top: (event.key === 'PageDown' ? 1 : -1) * output.clientHeight * 0.9 })
+      return
+    }
+    if (event.key === 'Tab' && input && !event.shiftKey && !input.includes(' ')) {
+      // preventDefault before branching: zero matches must not let focus escape to the Byte button
+      event.preventDefault()
+      const query = input.toLowerCase().replace(/^\//, '')
+      const matches = COMMANDS.filter(command => command.startsWith(query))
       if (matches.length === 1) {
-        event.preventDefault()
         setHistoryIndex(-1)
-        setInput(matches[0] + ' ')
+        setInput((input.startsWith('/') ? '/' : '') + matches[0] + ' ')
       } else if (matches.length > 1) {
-        event.preventDefault()
+        stickRef.current = true
+        setShowJump(false)
         setEntries(current => [...current, { id: uid(), type: 'muted', text: matches.join('   ') }])
       }
     }
@@ -298,18 +483,47 @@ const Terminal = () => {
 
   const handleOutputScroll = (event) => {
     const output = event.currentTarget
-    stickRef.current = output.scrollHeight - output.scrollTop - output.clientHeight < 24
+    const atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 24
+    stickRef.current = atBottom
+    // Bail out when unchanged so scroll events don't re-render the terminal per tick
+    setShowJump(current => (current === !atBottom ? current : !atBottom))
+  }
+
+  const jumpToBottom = () => {
+    const output = outputRef.current
+    stickRef.current = true
+    if (output) output.scrollTop = output.scrollHeight
+    setShowJump(false)
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const focusInput = (event) => {
     if (event.target.closest?.('.terminal-suggestions,.terminal-friend,#window-controls')) return
+    if (event.target.closest?.('.terminal-output pre')) return
     if (!window.getSelection()?.isCollapsed) return
     inputRef.current?.focus({ preventScroll: true })
+  }
+
+  const cycleQuip = () => {
+    setQuipIndex(current => current + 1)
+    if (byteTimerRef.current) window.clearTimeout(byteTimerRef.current)
+    byteTimerRef.current = window.setTimeout(() => setQuipIndex(-1), 2400)
+  }
+
+  const handleFriendClick = (event) => {
+    event.stopPropagation()
+    if (byteMovedRef.current) {
+      byteMovedRef.current = false
+      return
+    }
+    inputRef.current?.focus({ preventScroll: true })
+    cycleQuip()
   }
 
   const startFriendDrag = (event) => {
     if (event.button !== 0) return
     event.stopPropagation()
+    byteMovedRef.current = false
     const friend = event.currentTarget
     const shell = friend.parentElement
     if (!shell) return
@@ -336,6 +550,7 @@ const Terminal = () => {
     const drag = friendDragRef.current
     const friend = friendRef.current
     if (!drag || drag.id !== event.pointerId || !friend) return
+    byteMovedRef.current = true
     const left = Math.min(Math.max(drag.min, event.clientX - drag.shellBounds.left - drag.offsetX), drag.maxLeft)
     const top = Math.min(Math.max(drag.min, event.clientY - drag.shellBounds.top - drag.offsetY), drag.maxTop)
     setFriendPosition({ left, top })
@@ -366,6 +581,13 @@ const Terminal = () => {
     setFriendPosition({ left, top })
   }
 
+  const lastEntry = entries[entries.length - 1]
+  const announcement = running || !lastEntry
+    ? ''
+    : lastEntry.type === 'neofetch'
+      ? 'neofetch card: web developer, building useful things'
+      : (lastEntry.text || '').slice(0, 120)
+
   return <>
     <div id="window-header" onMouseDown={focusInput} onClick={focusInput}>
       <WindowControls target="terminal" />
@@ -376,18 +598,25 @@ const Terminal = () => {
       </div>
     </div>
     <div ref={shellRef} className="terminal-shell" onMouseDown={focusInput} onClick={focusInput}>
-      <div className="sr-only" aria-live="polite" aria-atomic="true">{running ? '' : entries[entries.length - 1]?.text || ''}</div>
-      <div ref={outputRef} className="terminal-output" onScroll={handleOutputScroll}>
-        {entries.map(entry => <pre key={entry.id} className={'terminal-' + entry.type}>{entry.type === 'command' && <span>❯ </span>}{entry.text}</pre>)}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
+      <div ref={outputRef} className="terminal-output" role="log" aria-label="Terminal output" aria-busy={running} tabIndex={0} onScroll={handleOutputScroll} onWheel={event => { if (event.deltaY < 0) stickRef.current = false }}>
+        {entries.map(entry => (
+          <TerminalEntry key={entry.id} entry={entry} />
+        ))}
       </div>
+      {showJump && (
+        <button type="button" className="terminal-jump" onClick={jumpToBottom}>
+          ↓ latest
+        </button>
+      )}
       <button
         ref={friendRef}
         type="button"
-        className={'terminal-friend' + (friendPosition ? ' is-moved' : '')}
-        style={friendPosition || undefined}
-        aria-label="Byte, a tiny terminal companion. Drag or use arrow keys to move."
+        className={'terminal-friend' + (friendPosition ? ' is-moved' : '') + (quip ? ' show-label' : '')}
+        style={{ ...(friendPosition || {}), ...(quip ? { '--byte-label': `"${quip}"` } : {}) }}
+        aria-label="Byte, a tiny terminal companion. Drag or use arrow keys to move, press Enter for a quip."
         title="Drag Byte around the terminal"
-        onClick={event => event.stopPropagation()}
+        onClick={handleFriendClick}
         onMouseDown={event => event.preventDefault()}
         onPointerDown={startFriendDrag}
         onPointerMove={moveFriend}
@@ -402,23 +631,37 @@ const Terminal = () => {
             <span>{suggestions.length} available</span>
           </div>
           {suggestions.length ? <div id="terminal-command-palette" className="terminal-suggestions-list" role="listbox" aria-label="Existing terminal commands">
-            {suggestions.map((command, index) => <button
-              key={command}
-              id={'cmd-' + command}
-              ref={index === activeSuggestionIndex ? activeOptionRef : undefined}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={index === activeSuggestionIndex}
-              className={index === activeSuggestionIndex ? 'is-active' : ''}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => selectSuggestion(command)}
-            >
-              <code>/{command}</code>
-              <span>{COMMAND_DETAILS[command]}</span>
-            </button>)}
+            {COMMAND_GROUPS.map(group => {
+              const groupCommands = group.commands.filter(command => suggestions.includes(command))
+              if (!groupCommands.length) return null
+              return (
+                <Fragment key={group.label}>
+                  <div className="terminal-suggestions-group" aria-hidden="true">{group.label}</div>
+                  {groupCommands.map(command => {
+                    const index = suggestions.indexOf(command)
+                    return (
+                      <button
+                        key={command}
+                        id={'cmd-' + command}
+                        ref={index === activeSuggestionIndex ? activeOptionRef : undefined}
+                        type="button"
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={index === activeSuggestionIndex}
+                        className={index === activeSuggestionIndex ? 'is-active' : ''}
+                        onMouseDown={event => event.preventDefault()}
+                        onClick={() => selectSuggestion(command)}
+                      >
+                        <code className={COMMAND_ALIASES.has(command) ? 'is-alias' : undefined}>/{command}</code>
+                        <span>{COMMAND_DETAILS[command]}</span>
+                      </button>
+                    )
+                  })}
+                </Fragment>
+              )
+            })}
           </div> : <p className="terminal-suggestions-empty">No existing command matches “/{slashQuery}”.</p>}
-          <div className="terminal-suggestions-foot"><kbd>↑↓</kbd> navigate <kbd>↵</kbd> select <kbd>esc</kbd> close</div>
+          <div className="terminal-suggestions-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> run · <kbd>esc</kbd> close</span></div>
         </div>}
         <form className="terminal-input" onSubmit={event => { event.preventDefault(); runCommand(input) }}>
           <span>❯</span>
@@ -431,15 +674,15 @@ const Terminal = () => {
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
-            placeholder="Ask anything, or type / for commands"
+            placeholder={ROTATING_PLACEHOLDERS[placeholderIndex]}
             aria-label="Terminal command"
             role="combobox"
             aria-autocomplete="list"
-            aria-expanded={isSlashPalette && suggestions.length > 0}
+            aria-expanded={isSlashPalette}
             aria-controls={isSlashPalette && suggestions.length ? 'terminal-command-palette' : undefined}
             aria-activedescendant={isSlashPalette && suggestions.length ? 'cmd-' + suggestions[activeSuggestionIndex] : undefined}
           />
-          <span className="terminal-input-hint">/ commands</span>
+          {!input && <span className="terminal-input-hint">/ commands</span>}
         </form>
       </div>
     </div>
